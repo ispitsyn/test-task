@@ -1,0 +1,7 @@
+/*
+!local
+!.access.php
+!composer.json
+!composer.lock
+local/modules/ispitsyn.products/README.md
+local/modules/ispitsyn.products/cli/sync.php

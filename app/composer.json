@@ -1,0 +1,27 @@
+{
+  "autoload": {
+    "psr-4": {
+      "Ispitsyn\\Products\\": "local/modules/ispitsyn.products/lib"
+    }
+  },
+  "require": {
+    "wikimedia/composer-merge-plugin": "dev-master",
+    "andreyryabin/sprint.migration": "^5.5"
+  },
+  "require-dev": {
+    "roave/security-advisories": "dev-latest"
+  },
+  "extra": {
+    "merge-plugin": {
+      "require": [
+        "bitrix/composer-bx.json"
+      ]
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "wikimedia/composer-merge-plugin": true,
+      "composer/installers": true
+    }
+  }
+}

@@ -1,0 +1,489 @@
+### Тестирование REST API модуля ispitsyn.products
+
+@base_url = http://localhost:8588/rest/
+
+### ============================================================
+### 1. ПОЛУЧЕНИЕ СПИСКА ТОВАРОВ (ispitsyn.products.product.list)
+### ============================================================
+
+### 1.1 Базовый запрос - первые 20 товаров
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{}
+
+### 1.2 Запрос с пагинацией (50 товаров, начиная с 100)
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 50,
+  "offset": 100
+}
+
+### 1.3 Фильтрация по цене (от 1000 до 5000)
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "priceFrom": 1000,
+  "priceTo": 5000,
+  "limit": 30
+}
+
+### 1.4 Выбор конкретных полей (оптимизация)
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "fields": ["ID", "NAME", "PROPERTY_PRICE"],
+  "limit": 100
+}
+
+### 1.5 Комплексный запрос (пагинация + фильтры + поля)
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 25,
+  "offset": 50,
+  "priceFrom": 500,
+  "priceTo": 10000,
+  "fields": ["ID", "NAME", "PROPERTY_PRICE", "PROPERTY_ARTICLE"]
+}
+
+### 1.6 GET запрос для списка (альтернативный способ)
+GET {{base_url}}/ispitsyn.products.product.list?limit=10&offset=0
+
+### ============================================================
+### 2. ДОБАВЛЕНИЕ ТОВАРА (ispitsyn.products.product.add)
+### ============================================================
+
+### 2.1 Базовое добавление товара
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Новый товар",
+  "price": 1299.99,
+  "article": "NEW-001",
+  "active": true
+}
+
+### 2.2 Добавление неактивного товара
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Товар в архиве",
+  "price": 500,
+  "article": "ARCH-001",
+  "active": false
+}
+
+### 2.3 Минимальный запрос (active по умолчанию = true)
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Товар по умолчанию",
+  "price": 999,
+  "article": "DEF-001"
+}
+
+### 2.4 Пример с ошибкой валидации (отсутствует артикул)
+# @name add_product_error
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Товар без артикула",
+  "price": 1500
+}
+
+### 2.5 Добавление товара с большим описанием
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "MacBook Pro 16",
+  "price": 249999,
+  "article": "APPLE-MBP16-2024",
+  "active": true
+}
+
+### ============================================================
+### 3. ОБНОВЛЕНИЕ ТОВАРА (ispitsyn.products.product.update)
+### ============================================================
+
+### 3.1 Обновление только цены
+# @name update_price
+POST {{base_url}}/ispitsyn.products.product.update
+Content-Type: application/json
+
+{
+  "id": 1,
+  "price": 1499.99
+}
+
+### 3.2 Обновление только активности
+POST {{base_url}}/ispitsyn.products.product.update
+Content-Type: application/json
+
+{
+  "id": 1,
+  "active": false
+}
+
+### 3.3 Обновление цены и активности одновременно
+POST {{base_url}}/ispitsyn.products.product.update
+Content-Type: application/json
+
+{
+  "id": 1,
+  "price": 1799.50,
+  "active": true
+}
+
+### 3.4 PUT запрос для обновления (альтернативный способ)
+PUT {{base_url}}/ispitsyn.products.product.update
+Content-Type: application/json
+
+{
+  "id": 1,
+  "price": 2000,
+  "active": true
+}
+
+### 3.5 Пример с ошибкой (товар не найден)
+POST {{base_url}}/ispitsyn.products.product.update
+Content-Type: application/json
+
+{
+  "id": 99999,
+  "price": 100
+}
+
+### ============================================================
+### 4. ТЕСТИРОВАНИЕ ВАЛИДАЦИИ
+### ============================================================
+
+### 4.1 Невалидный limit (слишком большой)
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 500
+}
+
+### 4.2 Отрицательный offset
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "offset": -10
+}
+
+### 4.3 Отрицательная цена при добавлении
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Товар с отрицательной ценой",
+  "price": -100,
+  "article": "NEG-001"
+}
+
+### 4.4 Пустое имя товара
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": 1000,
+  "article": "EMPTY-001"
+}
+
+### 4.5 Некорректный тип данных для цены
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Товар с некорректной ценой",
+  "price": "not a number",
+  "article": "INVALID-001"
+}
+
+### ============================================================
+### 5. ТЕСТИРОВАНИЕ RATE LIMITING (10 запросов/минуту)
+### ============================================================
+
+### 5.1 Быстрая серия запросов для проверки rate limit
+# Выполните эти запросы подряд (более 10 раз)
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+###
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+###
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+###
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+###
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+###
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+###
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+###
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+###
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+###
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+### 5.2 Этот запрос должен вернуть ошибку RATE_LIMIT_EXCEEDED
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{"limit": 1}
+
+### ============================================================
+### 6. ТЕСТИРОВАНИЕ КЕШИРОВАНИЯ
+### ============================================================
+
+### 6.1 Первый запрос (создаст кеш)
+# @name cache_test_1
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 100
+}
+
+### 6.2 Второй запрос (должен быть быстрее, из кеша)
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 100
+}
+
+### 6.3 Обновление товара (очистит кеш)
+POST {{base_url}}/ispitsyn.products.product.update
+Content-Type: application/json
+
+{
+  "id": 1,
+  "price": 999
+}
+
+### 6.4 Повторный запрос списка (новый кеш, медленнее)
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 100
+}
+
+### ============================================================
+### 7. МАССОВОЕ ТЕСТИРОВАНИЕ
+### ============================================================
+
+### 7.1 Создание тестового товара 1
+# @name create_test_1
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Test Product 1",
+  "price": 1000,
+  "article": "TEST-001",
+  "active": true
+}
+
+### 7.2 Создание тестового товара 2
+# @name create_test_2
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Test Product 2",
+  "price": 2000,
+  "article": "TEST-002",
+  "active": true
+}
+
+### 7.3 Создание тестового товара 3
+# @name create_test_3
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Test Product 3",
+  "price": 3000,
+  "article": "TEST-003",
+  "active": false
+}
+
+### ============================================================
+### 8. РЕАЛЬНЫЕ СЦЕНАРИИ ИСПОЛЬЗОВАНИЯ
+### ============================================================
+
+### 8.1 Сценарий: Добавление товара и проверка его в списке
+# Шаг 1: Добавляем товар
+# @name scenario_add
+POST {{base_url}}/ispitsyn.products.product.add
+Content-Type: application/json
+
+{
+  "name": "Сценарий: Новый товар",
+  "price": 5000,
+  "article": "SCENARIO-001",
+  "active": true
+}
+
+### Шаг 2: Получаем список для проверки
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 5
+}
+
+### 8.2 Сценарий: Массовая выгрузка товаров с пагинацией
+# Страница 1
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 50,
+  "offset": 0
+}
+
+### Страница 2
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 50,
+  "offset": 50
+}
+
+### Страница 3
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 50,
+  "offset": 100
+}
+
+### 8.3 Сценарий: Поиск товаров в ценовом диапазоне
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "priceFrom": 1000,
+  "priceTo": 3000,
+  "limit": 100
+}
+
+### 8.4 Сценарий: Обновление цен (распродажа -20%)
+# Для использования нужно заменить ID реальными значениями
+POST {{base_url}}/ispitsyn.products.product.update
+Content-Type: application/json
+
+{
+  "id": 1,
+  "price": 800
+}
+
+### ============================================================
+### 9. ТЕСТИРОВАНИЕ ОШИБОК
+### ============================================================
+
+### 9.1 Несуществующий метод API
+POST {{base_url}}/ispitsyn.products.nonexistent
+Content-Type: application/json
+
+{}
+
+### 9.2 Некорректный JSON
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{invalid json}
+
+### 9.3 Отсутствие Content-Type
+POST {{base_url}}/ispitsyn.products.product.list
+
+{"limit": 10}
+
+### ============================================================
+### 10. ДОПОЛНИТЕЛЬНЫЕ ПРОВЕРКИ
+### ============================================================
+
+### 10.1 Проверка работы с максимальным limit (100)
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "limit": 100,
+  "offset": 0
+}
+
+### 10.2 Проверка всех полей в ответе
+POST {{base_url}}/ispitsyn.products.product.list
+Content-Type: application/json
+
+{
+  "fields": ["ID", "NAME", "PROPERTY_PRICE", "PROPERTY_ARTICLE", "ACTIVE"],
+  "limit": 5
+}
+
+### 10.3 Проверка обновления с минимальной ценой (0)
+POST {{base_url}}/ispitsyn.products.product.update
+Content-Type: application/json
+
+{
+  "id": 1,
+  "price": 0
+}
